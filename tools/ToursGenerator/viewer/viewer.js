@@ -316,8 +316,31 @@ function startViewer(){
     }
     selectPano((si+k)%panos.length, function(ok){ if (!ok) tryStart(k+1); });
   }
-  tryStart(0);
+  var saved=readPosition(), savedIdx=saved?indexById(saved.id):-1;
+  if (savedIdx<0 || panos[savedIdx].name!==saved.name){ tryStart(0); return; }
+  selectPano(savedIdx, function(ok){
+    if (!ok){ tryStart(0); return; }
+    lon=saved.lon; lat=saved.lat;
+    setZoomTarget(saved.zoom); userZoom=zoomTarget;
+    savePosition();
+  });
 }
+// Posizione di navigazione: resta in localStorage, così ricaricando la pagina (F5) si riparte da dove si era.
+// La chiave contiene il percorso, per non mescolare tour diversi pubblicati sullo stesso sito.
+var POS_KEY="tour360:"+location.pathname;
+function savePosition(){
+  if (currentIndex<0) return;
+  var p=panos[currentIndex];
+  try { localStorage.setItem(POS_KEY, JSON.stringify({id:p.id, name:p.name, lon:lon, lat:lat, zoom:zoomTarget})); } catch(err){}
+}
+function readPosition(){
+  try {
+    var s=JSON.parse(localStorage.getItem(POS_KEY));
+    return (s && isFinite(s.lon) && isFinite(s.lat) && isFinite(s.zoom)) ? s : null;
+  } catch(err){ return null; }   // memoria bloccata o dato non valido: si parte dall'inizio
+}
+window.addEventListener("pagehide", savePosition);
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState==="hidden") savePosition(); });
 function showPano(index){
   if (index<0||index>=panos.length) return;
   showToken++; loadingEl.classList.remove("show");
@@ -332,6 +355,7 @@ function showPano(index){
   centerActiveThumb(thumbbarEl, index);
   rebuildHotspotMarkers();
   p.used=++useCount; evictIfNeeded(index); idlePrefetch(index);
+  savePosition();
 }
 function addThumbnail(index){
   var p=panos[index];
