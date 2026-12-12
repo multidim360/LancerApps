@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "title": "Tour Virtuale 360°",
+  "panos": [
+    {
+      "id": "p1",
+      "name": "61uurn-OaKL._SY445_SX342_ControlCacheEqualizer_",
+      "image": "img/01_61uurn-oakl-sy445-sx342-controlcacheequalizer.jpg",
+      "thumb": "img/thumbs/01_61uurn-oakl-sy445-sx342-controlcacheequalizer.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": [
+        {
+          "lon": -165.24662563186493,
+          "lat": 0.23645829789447248,
+          "targetId": "p6",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "72b40d987a6cc10047bec9c441e7b2e0",
+      "image": "img/02_72b40d987a6cc10047bec9c441e7b2e0.png",
+      "thumb": "img/thumbs/02_72b40d987a6cc10047bec9c441e7b2e0.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p3",
+      "name": "134176483635938485",
+      "image": "img/03_134176483635938485.jpg",
+      "thumb": "img/thumbs/03_134176483635938485.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p4",
+      "name": "134184641969190104",
+      "image": "img/04_134184641969190104.jpg",
+      "thumb": "img/thumbs/04_134184641969190104.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": [
+        {
+          "lon": -135.40687552042098,
+          "lat": 8.701620923787786,
+          "targetId": "p9",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "name": "134190123678463940",
+      "image": "img/05_134190123678463940.jpg",
+      "thumb": "img/thumbs/05_134190123678463940.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p6",
+      "name": "134198474247557348",
+      "image": "img/06_134198474247557348.jpg",
+      "thumb": "img/thumbs/06_134198474247557348.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p7",
+      "name": "134203099239915512",
+      "image": "img/07_134203099239915512.jpg",
+      "thumb": "img/thumbs/07_134203099239915512.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p8",
+      "name": "Accuratezza Scientifica",
+      "image": "img/08_accuratezza-scientifica.jpg",
+      "thumb": "img/thumbs/08_accuratezza-scientifica.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p9",
+      "name": "Ale",
+      "image": "img/09_ale.png",
+      "thumb": "img/thumbs/09_ale.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p10",
+      "name": "Azores-Water-Logo",
+      "image": "img/10_azores-water-logo.png",
+      "thumb": "img/thumbs/10_azores-water-logo.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p11",
+      "name": "back-to-the-future-guitars-gibson",
+      "image": "img/11_back-to-the-future-guitars-gibson.jpg",
+      "thumb": "img/thumbs/11_back-to-the-future-guitars-gibson.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    },
+    {
+      "id": "p12",
+      "name": "bs",
+      "image": "img/12_bs.jpg",
+      "thumb": "img/thumbs/12_bs.jpg",
+      "startLon": null,
+      "startLat": null,
+      "hotspots": []
+    }
+  ],
+  "startId": "p4",
+  "autoRotateSpeed": 0.04,
+  "autoRotateDir": 1,
+  "autopilot": null,
+  "video": {
+    "steps": [
+      {
+        "pano": "p1",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p2",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p3",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p4",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p5",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p6",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p7",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p8",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p9",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p10",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p11",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      },
+      {
+        "pano": "p12",
+        "on": true,
+        "dur": 10,
+        "mov": "cw",
+        "spd": 0,
+        "lon": 0,
+        "lat": 0
+      }
+    ],
+    "dur": 10,
+    "mov": "cw",
+    "sweep": 120,
+    "speed": 0,
+    "fmt": "mp4",
+    "trType": "dissolve",
+    "trDur": 1.5,
+    "res": "1920x1080"
+  },
+  "allowDownload": false
+}
