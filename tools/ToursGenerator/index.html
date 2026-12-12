@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tour Virtuale 360°</title>
+<link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+<div id="app">
+  <div id="empty-state">
+    <h1><span data-icon="compass"></span> Tour Virtuale 360°</h1>
+    <p>Crea un nuovo tour caricando le tue foto panoramiche (equirettangolari, formato 2:1), oppure carica un tour già esportato (file HTML o ZIP per il web) per continuare a modificarlo. Funziona su PC e smartphone, anche offline.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+      <button class="big-btn" id="newTourBtn"><span data-icon="plus"></span> Nuovo Tour360</button>
+      <button class="big-btn" id="editTourBtn" style="background:var(--panel-bg-2); color:var(--text); border:1px solid var(--border);"><span data-icon="pencil"></span> Modifica Tour360</button>
+    </div>
+  </div>
+
+  <div id="topbar" style="display:none;">
+    <div class="tool-group">
+      <div class="tool-row">
+        <button type="button" class="icon-btn" id="openBtn" title="Modifica Tour360: apri lo ZIP per il web o un file HTML"><span class="ico" data-icon="folder-open"></span><span class="lbl">Modifica tour</span></button>
+      </div>
+      <div class="tool-caption">Tour</div>
+    </div>
+    <div class="tool-group">
+      <div class="tool-row">
+        <button type="button" class="icon-btn active" id="panelBtn" title="Mostra o nascondi l'elenco delle immagini"><span class="ico" data-icon="panel-left"></span><span class="lbl">Elenco</span></button>
+        <button type="button" class="icon-btn" id="addBtn" title="Aggiungi foto"><span class="ico" data-icon="image-plus"></span><span class="lbl">Aggiungi</span></button>
+        <button type="button" class="icon-btn" id="reorderBtn" title="Riordina immagini"><span class="ico" data-icon="arrow-up-down"></span><span class="lbl">Riordina</span></button>
+        <button type="button" class="icon-btn" id="replaceBtn" title="Sostituisci l'immagine corrente (nome e hotspot restano invariati)"><span class="ico" data-icon="refresh-cw"></span><span class="lbl">Sostituisci</span></button>
+      </div>
+      <div class="tool-caption">Foto</div>
+    </div>
+    <div class="tool-group">
+      <div class="tool-row">
+        <button type="button" class="icon-btn" id="hotspotBtn" title="Modalità hotspot"><span class="ico" data-icon="map-pin"></span><span class="lbl">Hotspot</span></button>
+        <button type="button" class="icon-btn" id="startViewBtn" title="Imposta inquadratura di partenza"><span class="ico" data-icon="crosshair"></span><span class="lbl">Inquadratura</span></button>
+      </div>
+      <div class="tool-caption">Modifica</div>
+    </div>
+    <div class="tool-group">
+      <div class="tool-row">
+        <button type="button" class="icon-btn" id="autoBtn" title="Rotazione automatica"><span class="ico" data-icon="rotate-cw"></span><span class="lbl">Rotazione</span></button>
+        <button type="button" class="icon-btn" id="speedBtn" title="Velocità rotazione automatica"><span class="ico" data-icon="gauge"></span><span class="lbl">Velocità</span></button>
+        <button type="button" class="icon-btn" id="fsBtn" title="Schermo intero"><span class="ico" data-icon="maximize"></span><span class="lbl">Schermo</span></button>
+      </div>
+      <div class="tool-caption">Vista</div>
+    </div>
+    <div class="tool-group">
+      <div class="tool-row">
+        <button type="button" class="icon-btn" id="apCfgBtn" title="Configura Tour autopilot"><span class="ico" data-icon="clapperboard"></span><span class="lbl">Configura</span></button>
+        <button type="button" class="icon-btn" id="apPlayBtn" title="Anteprima Tour autopilot"><span class="ico" data-icon="play"></span><span class="lbl">Anteprima</span></button>
+      </div>
+      <div class="tool-caption">Autopilot</div>
+    </div>
+    <div class="tool-group">
+      <div class="tool-row">
+        <button type="button" class="icon-btn primary" id="webExportBtn" title="Esporta per il web"><span class="ico" data-icon="globe"></span><span class="lbl">Per il web</span></button>
+        <button type="button" class="icon-btn" id="exportBtn" title="Esporta tour HTML"><span class="ico" data-icon="file-code"></span><span class="lbl">HTML</span></button>
+        <button type="button" class="icon-btn" id="exportImgBtn" title="Esporta tutte le immagini (ZIP)"><span class="ico" data-icon="images"></span><span class="lbl">Immagini</span></button>
+        <button type="button" class="icon-btn" id="vidBtn" title="Crea video del tour (360°)"><span class="ico" data-icon="video"></span><span class="lbl">Video</span></button>
+      </div>
+      <div class="tool-caption">Esporta</div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="thumbbar-wrap" style="display:none;">
+      <div id="thumbbar"></div>
+    </div>
+
+    <div id="stage">
+      <div id="viewer"></div>
+      <div id="hotspotLayer"></div>
+      <canvas id="apFade"></canvas>
+      <div id="title-badge">—</div>
+      <div id="hint" class="hidden">👆 Trascina per guardarti intorno</div>
+    </div>
+  </div>
+
+  <div id="loading"><div class="spinner"></div><div id="loadingText" style="font-size:0.85rem;color:var(--muted);text-align:center;padding:0 20px;"></div></div>
+
+  <input type="file" id="fileInput" accept="image/*" multiple>
+  <input type="file" id="importInput" accept=".html,.zip,text/html,application/zip">
+  <input type="file" id="replaceInput" accept="image/*">
+</div>
+
+<script src="js/vendor/three.min.js"></script>
+<script src="js/autopilot.js"></script>
+<script src="viewer/viewer-template.js"></script>
+<script src="viewer/viewer.js"></script>
+<script src="viewer/download.js"></script>
+<script src="js/vendor/lucide-icons.js"></script>
+<script src="js/core.js"></script>
+<script src="js/panos.js"></script>
+<script src="js/import.js"></script>
+<script src="js/hotspots.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/autopilot-ui.js"></script>
+<script src="js/zip.js"></script>
+<script src="js/export-common.js"></script>
+<script src="js/export-html.js"></script>
+<script src="js/export-web.js"></script>
+<script src="js/export-images.js"></script>
+<script src="js/video.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drone LUT Studio</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1f242e;--line:#2a303c;--tx:#e6e8ee;--mut:#8b93a5;--acc:#4da3ff;--ok:#3ecf8e;--warn:#f5a524;--bad:#ff6b6b}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,"Segoe UI",sans-serif;display:grid;grid-template-columns:400px 1fr;overflow:hidden}
+aside{overflow:auto;padding:14px;background:var(--panel);border-right:1px solid var(--line)}
+main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;gap:10px}
+h1{font-size:18px;margin:0 0 2px}
+.sub{color:var(--mut);font-size:12px;margin-bottom:12px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+button{background:#2b3240;color:var(--tx);border:1px solid #3a4252;border-radius:7px;padding:7px 11px;font:inherit;cursor:pointer}
+button:hover:not(:disabled){background:#344056}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#06121f;font-weight:600}
+button.pri:hover:not(:disabled){background:#6bb4ff}
+button.bad{border-color:var(--bad);color:var(--bad)}
+select,input[type=number],input[type=text]{background:#12151b;color:var(--tx);border:1px solid #394052;border-radius:6px;padding:6px 8px;font:inherit;width:100%}
+label.f{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.small{font-size:12px;color:var(--mut)}
+.list{max-height:190px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:7px;background:#12151b}
+.item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}
+.item:hover{background:#181d26}
+.item.sel{background:#1b2a3f}
+.item .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .m{font-size:11px;color:var(--mut);text-align:right;white-space:nowrap}
+.item .m.e{color:var(--bad)}
+.item .m.o{color:var(--ok)}
+.radio{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer}
+.radio input{margin-top:3px}
+.radio b{display:block;font-weight:600}
+.radio span{color:var(--mut);font-size:12px}
+.info{margin-top:8px;padding:8px 10px;background:#12151b;border-radius:7px;font-size:12px;line-height:1.6;white-space:pre-line}
+#wrap{flex:1;min-height:0;background:#000;border-radius:10px;border:1px solid var(--line);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#pcanvas{max-width:100%;max-height:100%;display:block;cursor:ew-resize}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);text-align:center;padding:20px;pointer-events:none}
+.tag{position:absolute;top:10px;background:rgba(0,0,0,.6);padding:3px 9px;border-radius:5px;font-size:12px;font-weight:600;letter-spacing:.05em;pointer-events:none}
+#tagL{left:10px}#tagR{right:10px}
+#badge{position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,.6);padding:3px 9px;border-radius:5px;font-size:12px;color:var(--warn);pointer-events:none}
+.bar{display:flex;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid #3a4252;border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#222834}
+.seg button.on{background:var(--acc);color:#06121f;font-weight:600}
+input[type=range]{flex:1;accent-color:var(--acc)}
+#time{font-variant-numeric:tabular-nums;min-width:110px;text-align:right;color:var(--mut);font-size:12px}
+#prog{height:8px;background:#12151b;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+#prog i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+#msg{font-size:13px;min-height:20px}
+#msg.warn{color:var(--warn)}#msg.bad{color:var(--bad)}#msg.ok{color:var(--ok)}
+.hide{display:none!important}
+@media(max-width:900px){body{grid-template-columns:1fr;overflow:auto}aside{border-right:0}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Drone LUT Studio</h1>
+  <div class="sub">D-Log → LUT, anteprima prima/dopo e ricalcolo frame rate. Funziona offline in Chrome / Edge.</div>
+
+  <div class="card">
+    <h2>1 · Video del drone</h2>
+    <div class="btns"><button id="btnVideos" class="pri">Scegli cartella video…</button><button id="btnAll">Tutti</button><button id="btnNone">Nessuno</button></div>
+    <div class="small" id="inName" style="margin-top:6px">Nessuna cartella selezionata</div>
+    <div class="list hide" id="vlist"></div>
+  </div>
+
+  <div class="card">
+    <h2>2 · LUT (.cube)</h2>
+    <div class="btns"><button id="btnLutFiles">Importa file…</button><button id="btnLutDir">Importa cartella…</button></div>
+    <div class="small" style="margin-top:6px">Le LUT restano salvate nel browser: alla prossima apertura sono già caricate.</div>
+    <div class="list" id="llist"></div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Frame rate</h2>
+    <div class="row2">
+      <div><label class="f" for="srcFps">Sorgente (video selezionato)</label><select id="srcFps"></select></div>
+      <div><label class="f" for="fpsOut">Uscita</label><select id="fpsOut"></select></div>
+    </div>
+    <label class="radio"><input type="radio" name="mode" value="real" checked><div><b>Mantieni la velocità reale</b><span>Scarta (o duplica) i fotogrammi, la durata resta uguale. Es. 120 fps girati per errore → 30 fps normali.</span></div></label>
+    <label class="radio"><input type="radio" name="mode" value="conform"><div><b>Riallinea i fotogrammi (slow motion)</b><span>Usa tutti i fotogrammi e li riproduce al nuovo fps: la durata cambia. Es. 120 → 30 fps = rallentatore ×4.</span></div></label>
+    <label class="radio"><input type="radio" name="mode" value="fast"><div><b>Accelera (timelapse)</b><span>Il clip viene velocizzato di sorgente ÷ uscita e riprodotto al nuovo fps: la durata si riduce. Es. 120 → 30 fps = accelerato ×4, durata ÷4.</span></div></label>
+    <div class="info" id="info"></div>
+  </div>
+
+  <div class="card">
+    <h2>4 · Esporta</h2>
+    <label class="radio"><input type="radio" name="meth" value="browser" checked><div><b>Direttamente nel browser</b><span>Tempo reale (un clip da 1 min richiede circa 1 min, ×4 in riallineamento 120→30). Tieni la scheda visibile.</span></div></label>
+    <label class="radio"><input type="radio" name="meth" value="ffmpeg"><div><b>Genera script FFmpeg (.bat)</b><span>Massima qualità, audio e 10 bit, elaborazione veloce. Richiede FFmpeg installato.</span></div></label>
+
+    <div id="optBrowser">
+      <div class="row2">
+        <div><label class="f" for="scale">Risoluzione</label><select id="scale"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></div>
+        <div><label class="f" for="mbps">Bitrate (Mbps)</label><input type="number" id="mbps" value="40" min="2" max="200"></div>
+      </div>
+    </div>
+    <div id="optFF" class="hide">
+      <div class="row2">
+        <div><label class="f" for="ffCodec">Codec</label><select id="ffCodec"><option value="x264">H.264 · 8 bit</option><option value="x265">H.265 · 10 bit</option></select></div>
+        <div><label class="f" for="crf">Qualità (CRF)</label><input type="number" id="crf" value="17" min="10" max="30"></div>
+      </div>
+      <label class="f" for="inPath">Percorso cartella video (opzionale)</label>
+      <input type="text" id="inPath" placeholder="D:\DCIM\100MEDIA">
+      <label class="f" for="endAct" style="margin-top:10px">Al termine dell'elaborazione</label>
+      <select id="endAct"><option value="none">Non fare nulla</option><option value="shutdown">Spegni il PC</option><option value="hibernate">Iberna il PC</option></select>
+      <div class="small" style="margin-top:4px">Valido solo per lo script .bat: prima di agire compare un conto alla rovescia di 60 s, annullabile con N. L'ibernazione richiede che sia attiva in Windows (<code>powercfg /hibernate on</code>).</div>
+    </div>
+
+    <div class="btns" style="margin-top:10px"><button id="btnOut">Cartella destinazione…</button></div>
+    <div class="small" id="outName" style="margin-top:4px">Nessuna: i file verranno scaricati</div>
+    <div class="btns" style="margin-top:12px"><button id="btnStart" class="pri" style="flex:1">Avvia</button><button id="btnCancel" class="bad hide">Annulla</button></div>
+  </div>
+</aside>
+
+<main>
+  <div class="bar">
+    <div class="seg" id="viewSeg"><button data-v="before">Prima</button><button data-v="after">Dopo</button><button data-v="wipe" class="on">Cursore</button></div>
+    <span class="small">Nel modo «Cursore» trascina sull'immagine per confrontare.</span>
+  </div>
+  <div id="wrap">
+    <canvas id="pcanvas" width="1280" height="720"></canvas>
+    <div id="empty">Scegli una cartella con i video del drone per cominciare.</div>
+    <span class="tag" id="tagL">PRIMA</span><span class="tag" id="tagR">DOPO</span>
+    <span id="badge"></span>
+  </div>
+  <div class="bar">
+    <button id="btnPlay" disabled>▶</button>
+    <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+    <span id="time">0:00.0 / 0:00.0</span>
+  </div>
+  <div id="prog"><i id="progBar"></i></div>
+  <div id="msg"></div>
+</main>
+
+<video id="vid" muted playsinline preload="auto" class="hide"></video>
+<input type="file" id="fbVideos" webkitdirectory multiple class="hide">
+<input type="file" id="fbLuts" accept=".cube" multiple class="hide">
+
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s);
+const FPS_LIST=[23.976,24,25,29.97,30,48,50,59.94,60,90,100,119.88,120,240];
+const VEXT=/\.(mp4|mov|m4v|mkv|webm)$/i;
+const HAS_FS='showDirectoryPicker' in window;
+const VM={before:1,after:0,wipe:2};
+const st={videos:[],sel:null,luts:[],lut:null,out:null,mode:'real',view:'wipe',split:.5,cancel:false,busy:false,lastShown:-1,url:null};
+const fmtT=s=>{if(!isFinite(s))return '–';const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0')};
+const fmtF=f=>f?String(+(+f).toFixed(3)):'?';
+const safe=s=>s.replace(/[^A-Za-z0-9_.-]+/g,'_');
+const even=n=>Math.max(2,Math.round(n/2)*2);
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function msg(t,k=''){const m=$('#msg');m.textContent=t;m.className=k}
+function snapFps(x){let b=null,e=1;for(const f of FPS_LIST){const d=Math.abs(x-f)/f;if(d<e){e=d;b=f}}return e<0.03?b:+x.toFixed(2)}
+const getFile=it=>it.file?Promise.resolve(it.file):it.handle.getFile();
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+
+/* ───────── LUT .cube ───────── */
+function parseCube(text){
+  let s3=0,s1=0,dmin=[0,0,0],dmax=[1,1,1];const d=[];
+  for(const raw of text.split(/\r?\n/)){
+    const l=raw.trim();if(!l||l[0]==='#')continue;
+    const p=l.split(/\s+/);
+    if(/^[A-Za-z_]/.test(l)){
+      const k=p[0].toUpperCase();
+      if(k==='LUT_3D_SIZE')s3=+p[1];else if(k==='LUT_1D_SIZE')s1=+p[1];
+      else if(k==='DOMAIN_MIN')dmin=p.slice(1,4).map(Number);else if(k==='DOMAIN_MAX')dmax=p.slice(1,4).map(Number);
+      continue;
+    }
+    if(p.length>=3)d.push(+p[0],+p[1],+p[2]);
+  }
+  if(s3){
+    if(d.length!==s3*s3*s3*3)throw new Error('dati LUT 3D incompleti');
+    return{kind:'3d',size:s3,data:new Float32Array(d),dmin,dmax};
+  }
+  if(s1){
+    if(d.length!==s1*3)throw new Error('dati LUT 1D incompleti');
+    const N=33,out=new Float32Array(N*N*N*3);
+    const curve=(t,ch)=>{const x=clamp(t,0,1)*(s1-1),i=Math.min(s1-2,Math.floor(x)),f=x-i;return d[i*3+ch]*(1-f)+d[(i+1)*3+ch]*f};
+    for(let b=0;b<N;b++)for(let g=0;g<N;g++)for(let r=0;r<N;r++){
+      const o=((b*N+g)*N+r)*3;out[o]=curve(r/(N-1),0);out[o+1]=curve(g/(N-1),1);out[o+2]=curve(b/(N-1),2);
+    }
+    return{kind:'1d',size:N,data:out,dmin,dmax};
+  }
+  throw new Error('file .cube non valido');
+}
+
+/* ───────── WebGL2: LUT 3D ───────── */
+const VS=`#version 300 es
+out vec2 vUv;
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vUv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const FS=`#version 300 es
+precision highp float;precision highp sampler3D;
+in vec2 vUv;out vec4 o;
+uniform sampler2D uTex;uniform sampler3D uLut;
+uniform float uSize;uniform vec3 uDmin;uniform vec3 uDmax;
+uniform int uHas;uniform int uMode;uniform float uSplit;
+vec3 grade(vec3 c){
+  if(uHas==0)return c;
+  vec3 n=clamp((c-uDmin)/(uDmax-uDmin),0.,1.);
+  return texture(uLut,(n*(uSize-1.)+.5)/uSize).rgb;
+}
+void main(){
+  vec3 c=texture(uTex,vUv).rgb;vec3 g=grade(c);vec3 r;
+  if(uMode==0)r=g;else if(uMode==1)r=c;
+  else{r=vUv.x<uSplit?c:g;if(abs(vUv.x-uSplit)<0.0012)r=vec3(1.);}
+  o=vec4(r,1.);
+}`;
+class Grader{
+  constructor(canvas){
+    const gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true,alpha:false,antialias:false});
+    if(!gl)throw new Error('WebGL2 non disponibile in questo browser');
+    this.c=canvas;this.gl=gl;this._u={};
+    const mk=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
+    const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,VS));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+    gl.useProgram(p);this.p=p;this.vao=gl.createVertexArray();
+    this.tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.tex);
+    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+    this.lt=gl.createTexture();
+    gl.uniform1i(this.u('uTex'),0);gl.uniform1i(this.u('uLut'),1);
+    this.setLut(null);
+  }
+  u(n){return this._u[n]??=this.gl.getUniformLocation(this.p,n)}
+  setLut(l){
+    const gl=this.gl;let size=2,data=new Float32Array(24),dmin=[0,0,0],dmax=[1,1,1];
+    if(l){size=l.size;data=l.data;dmin=l.dmin;dmax=l.dmax}
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_3D,this.lt);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.texImage3D(gl.TEXTURE_3D,0,gl.RGB16F,size,size,size,0,gl.RGB,gl.FLOAT,data);
+    for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(gl.TEXTURE_3D,k,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.uniform1f(this.u('uSize'),size);gl.uniform3fv(this.u('uDmin'),dmin);gl.uniform3fv(this.u('uDmax'),dmax);gl.uniform1i(this.u('uHas'),l?1:0);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  resize(w,h){this.c.width=w;this.c.height=h}
+  draw(v,mode,split=.5){
+    const gl=this.gl;gl.viewport(0,0,this.c.width,this.c.height);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);
+    gl.uniform1i(this.u('uMode'),mode);gl.uniform1f(this.u('uSplit'),split);
+    gl.bindVertexArray(this.vao);gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+}
+
+/* ───────── IndexedDB (LUT salvate) ───────── */
+const DB=()=>new Promise((res,rej)=>{const r=indexedDB.open('droneLutStudio',1);r.onupgradeneeded=()=>r.result.createObjectStore('luts',{keyPath:'name'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function dbOp(mode,fn){const db=await DB();return new Promise((res,rej)=>{const tx=db.transaction('luts',mode);const rq=fn(tx.objectStore('luts'));tx.oncomplete=()=>res(rq?.result);tx.onerror=()=>rej(tx.error)})}
+const dbAll=()=>dbOp('readonly',s=>s.getAll());
+const dbPut=o=>dbOp('readwrite',s=>s.put(o));
+const dbDel=n=>dbOp('readwrite',s=>s.delete(n));
+
+/* ───────── Anteprima ───────── */
+const vid=$('#vid'),pc=$('#pcanvas');let pg=null,eg=null;
+try{pg=new Grader(pc)}catch(e){msg(e.message,'bad')}
+function drawNow(){if(pg&&st.sel&&vid.readyState>=2)pg.draw(vid,VM[st.view],st.split)}
+function updateTime(){const d=vid.duration||0;$('#time').textContent=fmtT(vid.currentTime)+' / '+fmtT(d);if(d)$('#seek').value=Math.round(vid.currentTime/d*1000)}
+function applyRate(){
+  const it=st.sel,tgt=+$('#fpsOut').value;let r=1;
+  if(st.mode==='conform'&&it&&it.fps&&tgt)r=clamp(tgt/it.fps,.0625,16);
+  else if(st.mode==='fast'&&it&&it.fps&&tgt)r=clamp(it.fps/tgt,.0625,16);
+  vid.playbackRate=r;
+  $('#badge').textContent=(r!==1?'Velocità ×'+(+r.toFixed(3)):'')+(st.mode==='real'&&tgt&&it&&it.fps&&tgt<it.fps-.5?'Anteprima a '+fmtF(tgt)+' fps':'');
+}
+function previewFrame(meta){
+  const it=st.sel,tgt=+$('#fpsOut').value;
+  if(st.mode==='real'&&tgt&&it&&it.fps&&tgt<it.fps-.5){
+    const t=meta.mediaTime,step=1/tgt;
+    if(st.lastShown>=0&&t>=st.lastShown&&t-st.lastShown<step-.0004)return;
+    st.lastShown=t;
+  }
+  drawNow();
+}
+function pvLoop(now,meta){if(vid.paused||vid.ended)return;previewFrame(meta);updateTime();vid.requestVideoFrameCallback(pvLoop)}
+vid.addEventListener('play',()=>{$('#btnPlay').textContent='⏸';st.lastShown=-1;vid.requestVideoFrameCallback(pvLoop)});
+vid.addEventListener('pause',()=>{$('#btnPlay').textContent='▶';drawNow();updateTime()});
+vid.addEventListener('ended',()=>{$('#btnPlay').textContent='▶'});
+vid.addEventListener('seeked',()=>{st.lastShown=-1;drawNow();updateTime()});
+vid.addEventListener('loadeddata',()=>{
+  const w=vid.videoWidth,h=vid.videoHeight,sc=Math.min(1,1280/w);
+  pc.width=even(w*sc);pc.height=even(h*sc);
+  if(st.sel){st.sel.w=w;st.sel.h=h;st.sel.dur=vid.duration}
+  $('#empty').classList.add('hide');$('#btnPlay').disabled=false;$('#seek').disabled=false;
+  applyRate();drawNow();updateTime();updateInfo();renderVideos();
+});
+vid.addEventListener('error',()=>{
+  if(!st.sel)return;
+  $('#empty').classList.remove('hide');$('#empty').textContent='Il browser non riesce a leggere questo file. Se è H.265/HEVC, su Windows serve l\'estensione «Estensioni video HEVC» (o usa Edge).';
+  $('#btnPlay').disabled=true;$('#seek').disabled=true;
+});
+$('#btnPlay').onclick=()=>{if(!st.sel)return;if(vid.paused){applyRate();vid.play()}else vid.pause()};
+$('#seek').oninput=e=>{if(vid.duration)vid.currentTime=e.target.value/1000*vid.duration};
+
+function loadPreview(it){
+  st.sel=it;vid.pause();
+  $('#empty').classList.remove('hide');$('#empty').textContent='Caricamento…';
+  getFile(it).then(f=>{if(st.url)URL.revokeObjectURL(st.url);st.url=URL.createObjectURL(f);vid.src=st.url});
+  renderVideos();updateInfo();applyRate();
+}
+
+/* confronto prima / dopo */
+function setView(v){
+  st.view=v;document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#tagL').textContent=v==='after'?'DOPO':'PRIMA';
+  $('#tagL').classList.toggle('hide',false);
+  $('#tagR').classList.toggle('hide',v!=='wipe');
+  pc.style.cursor=v==='wipe'?'ew-resize':'default';drawNow();
+}
+document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+let drag=false;
+function setSplit(e){const r=pc.getBoundingClientRect();st.split=clamp((e.clientX-r.left)/r.width,0,1);drawNow()}
+pc.addEventListener('pointerdown',e=>{if(st.view!=='wipe')return;drag=true;pc.setPointerCapture(e.pointerId);setSplit(e)});
+pc.addEventListener('pointermove',e=>{if(drag)setSplit(e)});
+pc.addEventListener('pointerup',()=>drag=false);
+
+/* ───────── Elenco video ───────── */
+function renderVideos(){
+  const l=$('#vlist');l.innerHTML='';l.classList.toggle('hide',!st.videos.length);
+  for(const v of st.videos){
+    const d=document.createElement('div');d.className='item'+(v===st.sel?' sel':'');
+    const c=document.createElement('input');c.type='checkbox';c.checked=!!v.checked;
+    c.onclick=e=>{e.stopPropagation();v.checked=c.checked};
+    const n=document.createElement('div');n.className='n';n.textContent=v.path;n.title=v.path;
+    const m=document.createElement('div');m.className='m';
+    if(v.status){m.textContent=v.status;m.classList.add(v.status.startsWith('✖')?'e':'o')}
+    else if(v.err){m.textContent='non leggibile';m.classList.add('e')}
+    else m.textContent=(v.w?v.w+'×'+v.h+' · ':'')+(v.fps?fmtF(v.fps)+' fps':'…');
+    d.append(c,n,m);d.onclick=()=>loadPreview(v);l.appendChild(d);
+  }
+}
+async function walk(dir,prefix,depth,out){
+  for await(const [n,h] of dir.entries()){
+    if(h.kind==='file'){if(VEXT.test(n)&&!n.startsWith('.'))out.push({name:n,path:prefix+n,handle:h,checked:true})}
+    else if(depth<2)await walk(h,prefix+n+'/',depth+1,out);
+  }
+}
+function setVideos(list,folderName){
+  list.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true}));
+  st.videos=list;$('#inName').textContent=folderName+' · '+list.length+' video';
+  renderVideos();
+  if(list.length)loadPreview(list[0]);else msg('Nessun video trovato in questa cartella.','warn');
+  probeAll();
+}
+$('#btnVideos').onclick=async()=>{
+  if(!HAS_FS){$('#fbVideos').click();return}
+  try{const h=await showDirectoryPicker({mode:'read'});const list=[];await walk(h,'',0,list);setVideos(list,h.name)}
+  catch(e){if(e.name!=='AbortError')msg(e.message,'bad')}
+};
+$('#fbVideos').onchange=e=>{
+  const fs=[...e.target.files].filter(f=>VEXT.test(f.name));
+  setVideos(fs.map(f=>({name:f.name,path:f.webkitRelativePath||f.name,file:f,checked:true})),(fs[0]?.webkitRelativePath||'').split('/')[0]||'cartella');
+};
+$('#btnAll').onclick=()=>{st.videos.forEach(v=>v.checked=true);renderVideos()};
+$('#btnNone').onclick=()=>{st.videos.forEach(v=>v.checked=false);renderVideos()};
+
+/* rilevamento fps + metadati */
+function probe(item){
+  return new Promise(async res=>{
+    let f;try{f=await getFile(item)}catch{item.err=true;return res()}
+    const url=URL.createObjectURL(f),v=document.createElement('video');
+    v.muted=true;v.playsInline=true;v.preload='auto';
+    let done=false;
+    const fin=()=>{if(done)return;done=true;try{v.pause()}catch{}v.removeAttribute('src');v.load();URL.revokeObjectURL(url);res()};
+    v.onerror=()=>{item.err=true;fin()};
+    v.onloadedmetadata=()=>{
+      item.w=v.videoWidth;item.h=v.videoHeight;item.dur=v.duration;
+      v.playbackRate=.25;
+      v.play().then(()=>{
+        const ts=[];let last=null;
+        const cb=(n,m)=>{
+          if(last!==null&&m.mediaTime>last)ts.push(m.mediaTime-last);
+          last=m.mediaTime;
+          if(ts.length>=16){ts.sort((a,b)=>a-b);item.autoFps=snapFps(1/ts[ts.length>>1]);if(!item.manual)item.fps=item.autoFps;fin()}
+          else if(!done)v.requestVideoFrameCallback(cb);
+        };
+        v.requestVideoFrameCallback(cb);
+      }).catch(fin);
+    };
+    v.src=url;setTimeout(fin,5000);
+  });
+}
+let probeTok=0;
+async function probeAll(){
+  const tok=++probeTok;
+  for(const v of st.videos){
+    if(tok!==probeTok)return;
+    if(v.fps)continue;
+    await probe(v);renderVideos();
+    if(v===st.sel){updateInfo();applyRate()}
+  }
+}
+
+/* ───────── Frame rate UI ───────── */
+(function initFps(){
+  const o=$('#fpsOut'),s=$('#srcFps');
+  o.innerHTML='<option value="0">Come sorgente</option>'+[23.976,24,25,29.97,30,50,59.94,60,120].map(f=>`<option value="${f}">${f} fps</option>`).join('');
+  o.value='30';
+  s.innerHTML='<option value="0">Auto</option>'+FPS_LIST.map(f=>`<option value="${f}">${f} fps</option>`).join('');
+})();
+function updateInfo(){
+  const it=st.sel,el=$('#info'),s=$('#srcFps');
+  if(!it){el.textContent='';return}
+  s.options[0].textContent='Auto ('+fmtF(it.autoFps)+')';
+  s.value=it.manual?String(it.fps):'0';
+  const src=it.fps,tgt=+$('#fpsOut').value||src;
+  let t='Sorgente: '+(it.w?it.w+'×'+it.h+' · ':'')+(src?fmtF(src)+' fps':'fps non rilevati: sceglili a mano')+(it.dur?' · '+fmtT(it.dur):'');
+  if(src&&it.dur){
+    if(st.mode==='fast'){
+      const k=src/tgt;
+      t+='\nUscita: '+fmtF(tgt)+' fps · durata '+fmtT(it.dur/k)+(Math.abs(k-1)>.001?(k>1?' (accelerato ×':' (rallentatore ×')+(+(k>1?k:1/k).toFixed(2))+')':'')+' · '+Math.round(it.dur/k*tgt)+' fotogrammi (da '+Math.round(it.dur*src)+')';
+    }else if(st.mode==='conform'){
+      const k=src/tgt;
+      t+='\nUscita: '+fmtF(tgt)+' fps · durata '+fmtT(it.dur*k)+(Math.abs(k-1)>.001?(k>1?' (rallentatore ×':' (accelerato ×')+(+(k>1?k:1/k).toFixed(2))+')':'')+' · tutti i '+Math.round(it.dur*src)+' fotogrammi';
+    }else{
+      t+='\nUscita: '+fmtF(tgt)+' fps · durata invariata '+fmtT(it.dur)+' · '+Math.round(it.dur*tgt)+' fotogrammi (da '+Math.round(it.dur*src)+')';
+    }
+  }
+  el.textContent=t;
+}
+$('#srcFps').onchange=e=>{
+  const it=st.sel;if(!it)return;const v=+e.target.value;
+  if(v){it.fps=v;it.manual=true}else{it.manual=false;it.fps=it.autoFps||null}
+  renderVideos();updateInfo();applyRate();
+};
+$('#fpsOut').onchange=()=>{st.lastShown=-1;updateInfo();applyRate();drawNow()};
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{st.mode=r.value;st.lastShown=-1;updateInfo();applyRate()});
+document.querySelectorAll('input[name=meth]').forEach(r=>r.onchange=()=>{
+  const ff=document.querySelector('input[name=meth]:checked').value==='ffmpeg';
+  $('#optFF').classList.toggle('hide',!ff);$('#optBrowser').classList.toggle('hide',ff);
+});
+
+/* ───────── LUT UI ───────── */
+function renderLuts(){
+  const l=$('#llist');l.innerHTML='';
+  const mk=(name,sub,active,onSel,onDel,err)=>{
+    const d=document.createElement('div');d.className='item'+(active?' sel':'');
+    const r=document.createElement('input');r.type='radio';r.name='lutSel';r.checked=active;
+    const n=document.createElement('div');n.className='n';n.textContent=name;n.title=name;
+    const m=document.createElement('div');m.className='m'+(err?' e':'');m.textContent=sub;
+    d.append(r,n,m);
+    if(onDel){const x=document.createElement('button');x.textContent='✕';x.style.padding='1px 7px';x.onclick=e=>{e.stopPropagation();onDel()};d.append(x)}
+    d.onclick=onSel;l.appendChild(d);
+  };
+  mk('Nessuna LUT (originale)','',!st.lut,()=>selectLut(null));
+  for(const x of st.luts)mk(x.name,x.err?x.err:(x.parsed.kind.toUpperCase()+' · '+x.parsed.size),st.lut===x,()=>{if(!x.err)selectLut(x)},()=>delLut(x),!!x.err);
+}
+function selectLut(x){
+  st.lut=x;localStorage.setItem('activeLut',x?x.name:'');
+  pg&&pg.setLut(x?x.parsed:null);drawNow();renderLuts();
+}
+async function delLut(x){await dbDel(x.name);st.luts=st.luts.filter(l=>l!==x);if(st.lut===x)selectLut(null);else renderLuts()}
+function entry(name,text){try{return{name,text,parsed:parseCube(text)}}catch(e){return{name,text,err:e.message}}}
+async function addLuts(files){
+  let n=0;
+  for(const f of files){
+    if(!/\.cube$/i.test(f.name))continue;
+    const text=await f.text();await dbPut({name:f.name,text});
+    const e=entry(f.name,text),i=st.luts.findIndex(l=>l.name===f.name);
+    if(i>=0)st.luts[i]=e;else st.luts.push(e);n++;
+  }
+  st.luts.sort((a,b)=>a.name.localeCompare(b.name));
+  if(st.lut)st.lut=st.luts.find(l=>l.name===st.lut.name)||null;
+  renderLuts();msg(n?n+' LUT importate e salvate nel browser.':'Nessun file .cube trovato.',n?'ok':'warn');
+}
+async function walkLuts(dir,out,depth=0){
+  for await(const [n,h] of dir.entries()){
+    if(h.kind==='file'){if(/\.cube$/i.test(n))out.push(await h.getFile())}
+    else if(depth<3)await walkLuts(h,out,depth+1);
+  }
+}
+$('#btnLutFiles').onclick=()=>$('#fbLuts').click();
+$('#fbLuts').onchange=e=>{addLuts([...e.target.files]);e.target.value=''};
+$('#btnLutDir').onclick=async()=>{
+  if(!HAS_FS){msg('Selezione cartella non supportata: usa «Importa file…».','warn');return}
+  try{const h=await showDirectoryPicker({mode:'read'});const fs=[];await walkLuts(h,fs);await addLuts(fs)}
+  catch(e){if(e.name!=='AbortError')msg(e.message,'bad')}
+};
+(async()=>{
+  try{
+    const all=await dbAll();st.luts=(all||[]).map(o=>entry(o.name,o.text)).sort((a,b)=>a.name.localeCompare(b.name));
+    const a=localStorage.getItem('activeLut');st.lut=st.luts.find(l=>l.name===a&&l.parsed)||null;
+    pg&&pg.setLut(st.lut?st.lut.parsed:null);
+  }catch(e){msg('Archivio LUT del browser non disponibile: '+e.message,'warn')}
+  renderLuts();
+})();
+
+/* ───────── Esportazione ───────── */
+$('#btnOut').onclick=async()=>{
+  if(!HAS_FS){msg('Il browser non supporta la scelta della cartella: i file verranno scaricati.','warn');return}
+  try{st.out=await showDirectoryPicker({mode:'readwrite'});$('#outName').textContent=st.out.name}
+  catch(e){if(e.name!=='AbortError')msg(e.message,'bad')}
+};
+async function writeOut(name,data){
+  const blob=data instanceof Blob?data:new Blob([data]);
+  if(st.out){const fh=await st.out.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close()}
+  else saveBlob(blob,name);
+}
+function pickMime(){
+  for(const m of['video/mp4;codecs=avc1.640033,mp4a.40.2','video/mp4;codecs=avc1','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])
+    if(MediaRecorder.isTypeSupported(m))return m;
+  throw new Error('MediaRecorder non supporta nessun formato video');
+}
+const lutTag=()=>st.lut?safe(st.lut.name.replace(/\.cube$/i,'')):'noLUT';
+function setBar(p){$('#progBar').style.width=(clamp(p,0,1)*100).toFixed(1)+'%'}
+
+async function exportOne(item,idx,total){
+  const file=await getFile(item),url=URL.createObjectURL(file);
+  const v=document.createElement('video');v.src=url;v.preload='auto';v.playsInline=true;
+  let ac=null;
+  try{
+    await new Promise((ok,ko)=>{v.onloadeddata=ok;v.onerror=()=>ko(new Error('codec non supportato'))});
+    const src=item.fps||30,tgt=+$('#fpsOut').value||src,conform=st.mode==='conform',fast=st.mode==='fast'&&Math.abs(src-tgt)>.01;
+    const sc=+$('#scale').value,W=even(v.videoWidth*sc),H=even(v.videoHeight*sc);
+    eg.resize(W,H);
+    const stream=conform?eg.c.captureStream(0):eg.c.captureStream(tgt);
+    if(conform||fast)v.muted=true;
+    else{
+      try{
+        ac=new AudioContext();await ac.resume();
+        const s=ac.createMediaElementSource(v),d=ac.createMediaStreamDestination();s.connect(d);
+        d.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+      }catch{}
+    }
+    const mime=pickMime(),ext=mime.includes('mp4')?'mp4':'webm';
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:clamp(+$('#mbps').value||40,2,200)*1e6,audioBitsPerSecond:192000});
+    const base=item.name.replace(/\.[^.]+$/,''),name=`${base}_${lutTag()}_${fmtF(tgt)}fps.${ext}`;
+    let writable=null;const chunks=[];let chain=Promise.resolve();
+    if(st.out){const fh=await st.out.getFileHandle(name,{create:true});writable=await fh.createWritable()}
+    rec.ondataavailable=e=>{if(!e.data.size)return;if(writable)chain=chain.then(()=>writable.write(e.data));else chunks.push(e.data)};
+    const stopped=new Promise(r=>rec.onstop=r);
+    v.playbackRate=conform?clamp(tgt/src,.0625,16):fast?clamp(src/tgt,.0625,16):1;
+    const track=stream.getVideoTracks()[0];let fin=false;
+    const onFrame=()=>{
+      if(fin)return;
+      eg.draw(v,0,0);
+      if(conform&&track.requestFrame)track.requestFrame();
+      setBar((idx+(v.duration?v.currentTime/v.duration:0))/total);
+      v.requestVideoFrameCallback(onFrame);
+    };
+    rec.start(1000);await v.play();v.requestVideoFrameCallback(onFrame);
+    await new Promise(res=>{
+      const t=setInterval(()=>{if(st.cancel){clearInterval(t);res()}},250);
+      v.onended=()=>{clearInterval(t);res()};v.onerror=()=>{clearInterval(t);res()};
+    });
+    fin=true;v.pause();await new Promise(r=>setTimeout(r,250));
+    rec.stop();await stopped;await chain;
+    if(writable)await writable.close();else saveBlob(new Blob(chunks,{type:mime}),name);
+    item.outName=name;
+  }finally{
+    if(ac)ac.close().catch(()=>{});
+    v.removeAttribute('src');v.load();URL.revokeObjectURL(url);
+  }
+}
+
+const FPS_EXPR={23.976:'24000/1001',29.97:'30000/1001',59.94:'60000/1001',119.88:'120000/1001'};
+async function genScript(items){
+  const lut=st.lut,conform=st.mode==='conform',fastMode=st.mode==='fast';
+  const x265=$('#ffCodec').value==='x265',crf=clamp(+$('#crf').value||17,10,30);
+  const codec=x265?`-c:v libx265 -preset slow -crf ${crf} -pix_fmt yuv420p10le -tag:v hvc1`:`-c:v libx264 -preset slow -crf ${crf} -pix_fmt yuv420p`;
+  const inPath=$('#inPath').value.trim().replace(/[\\/]+$/,'');
+  let lutFile='';
+  if(lut){lutFile=safe(lut.name.replace(/\.cube$/i,''))+'.cube';await writeOut(lutFile,lut.text)}
+  const L=['@echo off','chcp 65001 >nul','cd /d "%~dp0"','rem === Generato da Drone LUT Studio ===','rem Richiede ffmpeg nel PATH',`set "IN=${inPath||'%~dp0.'}"`,''];
+  items.forEach((it,i)=>{
+    const src=it.fps||30,tgt=+$('#fpsOut').value||src,vf=[];
+    const fe=FPS_EXPR[tgt]||tgt;
+    if(conform&&Math.abs(src-tgt)>.01)vf.push(`setpts=PTS*${(src/tgt).toFixed(6)}`);
+    if(fastMode&&Math.abs(src-tgt)>.01)vf.push(`setpts=PTS/${(src/tgt).toFixed(6)}`);
+    if(lut)vf.push(lut.parsed.kind==='1d'?`lut1d=file=${lutFile}`:`lut3d=file=${lutFile}:interp=tetrahedral`);
+    if(Math.abs(src-tgt)>.01)vf.push(`fps=${fe}`);
+    const audio=((conform||fastMode)&&Math.abs(src-tgt)>.01)?'-an':'-c:a aac -b:a 192k';
+    const base=it.name.replace(/\.[^.]+$/,''),out=`${base}_${lutTag()}_${fmtF(tgt)}fps.mp4`.replace(/%/g,'%%');
+    const inp=it.path.replace(/%/g,'%%').replace(/\//g,'\\');
+    L.push(`echo [${i+1}/${items.length}] ${it.name.replace(/%/g,'%%').replace(/[&|<>^]/g,'')}`);
+    L.push(`ffmpeg -y -hide_banner -i "%IN%\\${inp}" ${vf.length?`-vf "${vf.join(',')}" `:''}${codec} -movflags +faststart ${audio} "${out}"`);
+  });
+  const endAct=$('#endAct').value;
+  L.push('','echo.','echo Fatto.');
+  if(endAct==='shutdown'||endAct==='hibernate'){
+    const sd=endAct==='shutdown';
+    L.push('echo.',
+      `choice /c SN /t 60 /d S /n /m "${sd?'Il PC verra spento':'Il PC verra ibernato'} tra 60 secondi. S = subito, N = annulla: "`,
+      'if errorlevel 2 goto fine',
+      sd?'shutdown /s /f /t 0':'shutdown /h',
+      'exit /b',
+      ':fine','echo Operazione annullata.');
+  }
+  L.push('pause','');
+  await writeOut('elabora_video.bat',L.join('\r\n'));
+}
+
+function ui(){
+  $('#btnStart').disabled=st.busy;$('#btnCancel').classList.toggle('hide',!st.busy);
+}
+$('#btnCancel').onclick=()=>{st.cancel=true;msg('Annullamento in corso…','warn')};
+$('#btnStart').onclick=async()=>{
+  if(st.busy)return;
+  const items=st.videos.filter(v=>v.checked);
+  if(!items.length){msg('Seleziona almeno un video.','warn');return}
+  st.busy=true;st.cancel=false;ui();vid.pause();setBar(0);items.forEach(i=>i.status='');renderVideos();
+  try{
+    for(const it of items)if(!it.fps&&!it.err)await probe(it);
+    const meth=document.querySelector('input[name=meth]:checked').value;
+    if(meth==='ffmpeg'){
+      await genScript(items);setBar(1);
+      msg('Script creato ('+(st.out?'nella cartella di destinazione':'scaricato')+'). Mettilo insieme alla LUT, controlla il percorso video e avvia elabora_video.bat.','ok');
+    }else{
+      if(!eg)eg=new Grader(document.createElement('canvas'));
+      eg.setLut(st.lut?st.lut.parsed:null);
+      let i=0;
+      for(const it of items){
+        if(st.cancel)break;
+        msg(`Esporto ${i+1}/${items.length}: ${it.name}…  (non cambiare scheda)`);
+        try{await exportOne(it,i,items.length);it.status='✔ '+(st.cancel?'parziale':'salvato')}
+        catch(e){it.status='✖ '+e.message}
+        i++;renderVideos();
+      }
+      setBar(st.cancel?0:1);
+      msg(st.cancel?'Esportazione annullata.':'Esportazione completata.',st.cancel?'warn':'ok');
+    }
+  }catch(e){msg(e.message,'bad')}
+  finally{st.busy=false;ui()}
+};
+
+setView('wipe');updateInfo();
+if(!HAS_FS)msg('Per scegliere cartelle e salvare direttamente serve Chrome o Edge: altrimenti i file vengono scaricati.','warn');
+})();
+</script>
+</body>
+</html>
