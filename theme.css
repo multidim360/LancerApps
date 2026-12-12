@@ -1,0 +1,60 @@
+/* =========================================================
+   Tema MATRIX — terminale verde su nero con pioggia di codice
+   Uso: copia questo file nella root e rinominalo theme.css
+   Resta scuro anche in modalità chiara (solo più luminoso).
+   ========================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+/* ---------- Variabili ---------- */
+:root{
+  --paper:#03140a; --paper-2:#072113; --card:#051a0d;
+  --ink:#c9ffd8; --ink-2:#7fe39b; --ink-3:#4fae6c;
+  --line:#12502a; --line-2:#1d7a40;
+  --accent:#39ff7a; --accent-soft:rgba(57,255,122,.14);
+  --grid:transparent; --grid-strong:transparent;
+  --sans:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+  --radius:0px;
+  --effetto:pioggia;
+}
+[data-theme="dark"]{
+  --paper:#000400; --paper-2:#04120a; --card:#020a05;
+  --ink:#a8f7bd; --ink-2:#5fc87d; --ink-3:#38874f;
+  --line:#0c3a1e; --line-2:#145a2e;
+  --accent:#00ff66; --accent-soft:rgba(0,255,102,.12);
+}
+
+/* ---------- Sfondo: pioggia di codice (disegnata da index.html, vedi --effetto) ---------- */
+body{background-image:none}
+#effetto{opacity:.6}
+/* testi appoggiati direttamente sullo sfondo: alone scuro per leggerli */
+.sec-head,.sec-meta{text-shadow:0 0 4px var(--paper),0 0 8px var(--paper)}
+
+/* ---------- Titoli da terminale con bagliore ---------- */
+.brand h1,.sec-head h2,.state h3{font-family:"VT323",monospace;font-weight:400;letter-spacing:.04em;text-shadow:0 0 8px var(--accent)}
+.brand h1{font-size:30px}
+.brand h1::after{content:"_";animation:cursore 1s steps(1) infinite}
+@keyframes cursore{50%{opacity:0}}
+.sec-head h2{font-size:34px;padding-left:28px}
+.sec-head h2::before{content:">";width:auto;background:none;top:0;bottom:0;color:var(--accent)}
+.sec-head p{padding-left:28px}
+.sec-head{border-bottom:1px dashed var(--line-2)}
+.body h3{font-weight:400;font-size:17px}
+.body h3::before{content:"$ ";color:var(--ink-3)}
+
+/* ---------- Cornici fosforescenti ---------- */
+.top,.groups,.titleblock{border-color:var(--line-2);box-shadow:0 0 14px var(--accent-soft)}
+.brand,.tools{border-color:var(--line-2)}
+.mark{border-color:var(--accent);box-shadow:0 0 10px var(--accent-soft)}
+.mark::before,.mark::after{background:var(--accent)}
+
+/* ---------- Card ---------- */
+.card{border:1px solid var(--line-2)}
+.card:hover,.card:focus-visible{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 24px var(--accent-soft)}
+.card::before,.card::after{display:none}
+.thumb img{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.5) brightness(.85)}
+.card:hover .thumb img{filter:none}
+.fallback{background:repeating-linear-gradient(0deg,transparent 0 3px,var(--accent-soft) 3px 4px)}
+.fallback span{font-family:"VT323",monospace;font-weight:400;font-size:46px;color:var(--accent);border-color:var(--accent);text-shadow:0 0 10px var(--accent)}
+
+.draft-banner{color:#000400}
